@@ -5,9 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050b14">
-<title>JARVIS AI</title>
+
+<title>J.A.R.V.I.S. AI</title>
 
 <style>
+:root {
+  --cyan: #36dcff;
+  --blue: #087cbd;
+  --bg: #030812;
+  --panel: rgba(9, 28, 45, .82);
+  --border: rgba(54, 220, 255, .25);
+  --muted: #82a9bd;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -15,84 +25,112 @@
 }
 
 body {
-  background: radial-gradient(circle at center, #10283d, #050b14 65%, #02050a);
+  background:
+    radial-gradient(ellipse at 50% 30%, #10314a 0%, transparent 55%),
+    linear-gradient(145deg, #020711, #071522, #02050b);
   color: #eafaff;
   font-family: Arial, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
 }
 
-header {
-  text-align: center;
-  padding: 22px 10px 5px;
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .16;
+  background-image:
+    linear-gradient(rgba(54,220,255,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(54,220,255,.08) 1px, transparent 1px);
+  background-size: 35px 35px;
+  mask-image: linear-gradient(to bottom, black, transparent);
 }
 
-header h1 {
-  letter-spacing: 7px;
-  font-size: 27px;
-  color: #d9f8ff;
+header {
+  position: relative;
+  padding: 20px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: rgba(2, 10, 19, .65);
+}
+
+.logo {
+  color: var(--cyan);
+  font-weight: bold;
+  letter-spacing: 5px;
+  font-size: 20px;
   text-shadow: 0 0 15px #00cfff;
 }
 
-header p {
-  color: #70b9d2;
-  font-size: 11px;
-  letter-spacing: 3px;
-  margin-top: 7px;
+.header-right {
+  color: #4be7a3;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+
+main {
+  width: min(100%, 850px);
+  margin: auto;
+  padding: 10px 14px 25px;
 }
 
 .reactor-area {
-  height: 290px;
+  height: 255px;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
 }
 
 .reactor {
-  width: 205px;
-  height: 205px;
+  width: 190px;
+  height: 190px;
   position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 0 18px #00bfff);
+  align-items: center;
+  filter: drop-shadow(0 0 20px #00bfff);
+  transition: .3s;
 }
 
 .ring {
   position: absolute;
   border-radius: 50%;
-  border: 3px solid transparent;
+  border: 2px solid transparent;
 }
 
 .ring.one {
-  width: 205px;
-  height: 205px;
+  width: 190px;
+  height: 190px;
   border-top-color: #00eaff;
   border-bottom-color: #0875aa;
   animation: spin 5s linear infinite;
 }
 
 .ring.two {
-  width: 175px;
-  height: 175px;
+  width: 158px;
+  height: 158px;
   border-left: 3px solid #36dfff;
   border-right: 3px solid #0875aa;
   animation: spin 3s linear infinite reverse;
 }
 
 .ring.three {
-  width: 145px;
-  height: 145px;
+  width: 125px;
+  height: 125px;
   border: 2px dashed #50dfff;
-  animation: spin 10s linear infinite;
+  animation: spin 9s linear infinite;
 }
 
 .core {
-  width: 90px;
-  height: 90px;
+  width: 75px;
+  height: 75px;
   border-radius: 50%;
-  background: radial-gradient(circle, #ffffff, #53eaff 35%, #0087c9 75%);
-  box-shadow: 0 0 20px #00d9ff, 0 0 55px #008cff;
+  background: radial-gradient(circle, white, #53eaff 38%, #0087c9 80%);
+  box-shadow: 0 0 25px #00d9ff, 0 0 65px #008cff;
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -101,30 +139,74 @@ header p {
 }
 
 @keyframes pulse {
-  50% { transform: scale(1.12); opacity: .8; }
+  50% { transform: scale(1.13); opacity: .75; }
 }
 
-.status {
+/* Listening animation */
+
+body.listening .reactor {
+  filter: drop-shadow(0 0 35px #00eaff);
+}
+
+body.listening .ring {
+  animation-duration: 1.2s;
+}
+
+/* Speaking animation */
+
+body.speaking .core {
+  animation-duration: .65s;
+}
+
+.system-info {
   text-align: center;
-  color: #55dfff;
-  font-size: 12px;
+  margin-top: -8px;
+  margin-bottom: 20px;
+}
+
+#status {
+  color: var(--cyan);
+  font-size: 11px;
   letter-spacing: 2px;
-  margin-top: -12px;
-  margin-bottom: 17px;
   min-height: 16px;
 }
 
+.status-sub {
+  color: var(--muted);
+  font-size: 9px;
+  margin-top: 7px;
+  letter-spacing: 2px;
+}
+
+/* Chat */
+
 .chat {
-  width: min(92%, 520px);
-  height: 300px;
-  margin: auto;
-  background: rgba(5, 20, 34, .82);
-  border: 1px solid #176080;
+  width: 100%;
+  height: 380px;
+  background: var(--panel);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--border);
   border-radius: 18px;
-  box-shadow: 0 0 25px #0077aa22;
-  padding: 14px;
+  box-shadow: 0 0 30px #0077aa18;
+  padding: 13px;
   display: flex;
   flex-direction: column;
+}
+
+.chat-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 5px 13px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--cyan);
+}
+
+.chat-heading span:last-child {
+  color: #4be7a3;
+  font-size: 9px;
 }
 
 .messages {
@@ -133,87 +215,187 @@ header p {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 5px;
+  padding: 14px 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #176080 transparent;
 }
 
 .message {
   max-width: 88%;
-  padding: 11px 13px;
+  padding: 12px 14px;
   border-radius: 13px;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  animation: appear .25s ease;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .bot {
   align-self: flex-start;
   background: #102e43;
   border: 1px solid #176080;
+  border-top-left-radius: 3px;
 }
 
 .user {
   align-self: flex-end;
-  background: #07577b;
+  background: linear-gradient(135deg, #07577b, #06416b);
   border: 1px solid #159ed0;
+  border-top-right-radius: 3px;
 }
+
+.message-time {
+  font-size: 9px;
+  color: #85b4c9;
+  margin-top: 5px;
+  opacity: .8;
+}
+
+.typing {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+}
+
+.typing i {
+  width: 6px;
+  height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: bounce .7s infinite alternate;
+}
+
+.typing i:nth-child(2) { animation-delay: .2s; }
+.typing i:nth-child(3) { animation-delay: .4s; }
+
+@keyframes bounce {
+  to { transform: translateY(-6px); opacity: .4; }
+}
+
+/* Input */
 
 .input-area {
   display: flex;
   gap: 8px;
   padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 input {
   flex: 1;
   min-width: 0;
-  background: #071522;
+  background: #061522;
   border: 1px solid #176080;
   border-radius: 10px;
   padding: 13px;
   color: white;
   outline: none;
+  font-size: 13px;
+}
+
+input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px #00bfff30;
 }
 
 button {
-  border: none;
+  border: 1px solid #1687ae;
   border-radius: 10px;
-  padding: 0 15px;
   background: linear-gradient(135deg, #00b9e8, #006bba);
   color: white;
   font-weight: bold;
   cursor: pointer;
+  transition: .2s;
+}
+
+button:active {
+  transform: scale(.95);
 }
 
 button:disabled {
-  opacity: .5;
+  opacity: .45;
   cursor: wait;
+}
+
+.send-btn {
+  padding: 0 17px;
 }
 
 .controls {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  margin: 15px 0 22px;
+  gap: 10px;
+  margin: 17px 0;
+  flex-wrap: wrap;
 }
 
 .controls button {
-  padding: 11px 18px;
-  border: 1px solid #1687ae;
+  padding: 11px 16px;
   background: #09253a;
+}
+
+.controls button:hover {
+  background: #104261;
+  box-shadow: 0 0 15px #00bfff40;
+}
+
+#micBtn.active {
+  background: #07577b;
+  box-shadow: 0 0 18px #00dfff;
+}
+
+.clear-btn {
+  background: #261a29 !important;
+  border-color: #71435b !important;
+}
+
+.system-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.system-card {
+  padding: 14px 5px;
+  background: rgba(9, 28, 45, .7);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.system-card p {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+  margin-bottom: 7px;
+}
+
+.system-card strong {
+  color: var(--cyan);
+  font-size: 11px;
 }
 
 footer {
   text-align: center;
+  padding: 22px 10px;
   color: #477c94;
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 2px;
-  padding: 12px;
 }
 
-@media(max-width: 380px) {
-  .reactor-area { height: 260px; }
-  .reactor { transform: scale(.85); }
-  .chat { height: 320px; }
+@media(max-width: 420px) {
+  .logo { font-size: 16px; letter-spacing: 3px; }
+  .reactor-area { height: 230px; }
+  .reactor { transform: scale(.87); }
+  .chat { height: 390px; }
+  .system-card { padding: 12px 3px; }
 }
 </style>
 </head>
@@ -221,93 +403,224 @@ footer {
 <body>
 
 <header>
-  <h1>J.A.R.V.I.S</h1>
-  <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+  <div class="logo">J.A.R.V.I.S.</div>
+  <div class="header-right">● SYSTEM ONLINE</div>
 </header>
 
-<div class="reactor-area">
-  <div class="reactor">
-    <div class="ring one"></div>
-    <div class="ring two"></div>
-    <div class="ring three"></div>
-    <div class="core"></div>
-  </div>
-</div>
+<main>
 
-<div class="status" id="status">SYSTEM ONLINE</div>
-
-<section class="chat">
-  <div class="messages" id="messages">
-    <div class="message bot">
-      Hello Sir! I am JARVIS. How may I assist you today?
+  <div class="reactor-area">
+    <div class="reactor">
+      <div class="ring one"></div>
+      <div class="ring two"></div>
+      <div class="ring three"></div>
+      <div class="core"></div>
     </div>
   </div>
 
-  <div class="input-area">
-    <input id="userInput" placeholder="Ask me anything..." autocomplete="off">
-    <button id="sendBtn" onclick="sendMessage()">SEND</button>
+  <div class="system-info">
+    <div id="status">SYSTEM ONLINE</div>
+    <div class="status-sub">PERSONAL AI ASSISTANT</div>
   </div>
-</section>
 
-<div class="controls">
-  <button onclick="startListening()">🎙 SPEAK</button>
-  <button onclick="stopSpeaking()">🔇 STOP VOICE</button>
-</div>
+  <section class="chat">
 
-<footer>JARVIS AI SYSTEM • PERSONAL ASSISTANT</footer>
+    <div class="chat-heading">
+      <span>AI COMMUNICATION</span>
+      <span>● CONNECTED UI</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="message bot">
+        Hello Sir! I am JARVIS.
+        How may I assist you today?
+        <div class="message-time">JARVIS • NOW</div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input
+        id="userInput"
+        placeholder="Ask me anything..."
+        autocomplete="off"
+      >
+      <button class="send-btn" id="sendBtn">SEND</button>
+    </div>
+
+  </section>
+
+  <div class="controls">
+    <button id="micBtn">🎙 SPEAK</button>
+    <button id="stopBtn">🔇 STOP VOICE</button>
+    <button class="clear-btn" id="clearBtn">CLEAR CHAT</button>
+  </div>
+
+  <div class="system-grid">
+    <div class="system-card">
+      <p>AI CORE</p>
+      <strong id="aiStatus">READY</strong>
+    </div>
+
+    <div class="system-card">
+      <p>VOICE</p>
+      <strong id="voiceStatus">STANDBY</strong>
+    </div>
+
+    <div class="system-card">
+      <p>NETWORK</p>
+      <strong id="networkStatus">READY</strong>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  J.A.R.V.I.S. AI SYSTEM • VERSION 2.0
+</footer>
 
 <script>
 
-/* CLOUDFLARE WORKER CONNECTION */
+/* ==================================
+   CLOUDFLARE WORKER CONFIGURATION
+================================== */
+
 const WORKER_URL =
   "https://jarvis-ai-backend.babbarv48.workers.dev/";
 
+/* ==================================
+   ELEMENTS
+================================== */
+
 const messages = document.getElementById("messages");
 const input = document.getElementById("userInput");
-const statusText = document.getElementById("status");
 const sendBtn = document.getElementById("sendBtn");
+
+const statusText = document.getElementById("status");
+const aiStatus = document.getElementById("aiStatus");
+const voiceStatus = document.getElementById("voiceStatus");
+const networkStatus = document.getElementById("networkStatus");
+
+const micBtn = document.getElementById("micBtn");
+
+let conversation = [];
+let recognition = null;
+let isListening = false;
+let isSending = false;
+
+/* ==================================
+   STATUS MANAGEMENT
+================================== */
+
+function setStatus(text, mode = "") {
+  statusText.textContent = text;
+
+  document.body.classList.remove(
+    "listening",
+    "speaking"
+  );
+
+  if (mode) {
+    document.body.classList.add(mode);
+  }
+}
+
+/* ==================================
+   MESSAGE DISPLAY
+================================== */
 
 function addMessage(text, type) {
   const div = document.createElement("div");
+
   div.className = "message " + type;
   div.textContent = text;
+
+  const time = document.createElement("div");
+  time.className = "message-time";
+
+  time.textContent =
+    (type === "bot" ? "JARVIS" : "YOU") +
+    " • " +
+    new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+
+  div.appendChild(time);
   messages.appendChild(div);
+
   messages.scrollTop = messages.scrollHeight;
+
   return div;
 }
 
-function setStatus(text) {
-  statusText.textContent = text;
+/* ==================================
+   TYPING ANIMATION
+================================== */
+
+function showTyping() {
+  const div = document.createElement("div");
+
+  div.className = "message bot";
+  div.innerHTML =
+    '<div class="typing"><i></i><i></i><i></i></div>';
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+
+  return div;
 }
 
+/* ==================================
+   SEND MESSAGE TO AI
+================================== */
+
 async function sendMessage() {
+
   const message = input.value.trim();
 
-  if (!message || sendBtn.disabled) return;
+  if (!message || isSending) return;
+
+  stopSpeaking();
 
   addMessage(message, "user");
+
   input.value = "";
 
-  sendBtn.disabled = true;
-  setStatus("PROCESSING YOUR REQUEST");
+  conversation.push({
+    role: "user",
+    content: message
+  });
 
-  const loading = addMessage("One moment, Sir...", "bot");
+  isSending = true;
+  sendBtn.disabled = true;
+
+  setStatus("PROCESSING REQUEST");
+  aiStatus.textContent = "THINKING";
+  networkStatus.textContent = "CONNECTING";
+
+  const loading = showTyping();
 
   try {
+
     const response = await fetch(WORKER_URL, {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({
-        message: message
+        message: message,
+        history: conversation.slice(-12)
       })
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error("Request failed");
+      throw new Error(
+        data.error || "Backend request failed"
+      );
     }
 
     const reply =
@@ -317,119 +630,292 @@ async function sendMessage() {
       data.result ||
       data.message;
 
-    if (typeof reply !== "string" || !reply.trim()) {
-      throw new Error("Empty response");
+    if (
+      typeof reply !== "string" ||
+      !reply.trim()
+    ) {
+      throw new Error("Empty AI response");
     }
 
     loading.remove();
+
+    conversation.push({
+      role: "assistant",
+      content: reply
+    });
+
     addMessage(reply, "bot");
+
+    networkStatus.textContent = "ONLINE";
+    aiStatus.textContent = "READY";
+
     speak(reply);
 
-    setStatus("SYSTEM ONLINE");
-
   } catch (error) {
+
     loading.remove();
 
+    console.error("JARVIS ERROR:", error);
+
     addMessage(
-      "I'm having a little trouble connecting right now. Please try again, Sir.",
+      "I'm unable to connect to my AI core right now, Sir. Please check the connection.",
       "bot"
     );
 
-    setStatus("READY FOR YOUR NEXT COMMAND");
+    setStatus("CONNECTION ERROR");
+    aiStatus.textContent = "ERROR";
+    networkStatus.textContent = "OFFLINE";
 
   } finally {
+
+    isSending = false;
     sendBtn.disabled = false;
+
+    if (!speechSynthesis.speaking && !isListening) {
+      setStatus("SYSTEM ONLINE");
+    }
+
     input.focus();
   }
 }
 
-input.addEventListener("keydown", function(event) {
+/* ==================================
+   SEND BUTTON AND ENTER KEY
+================================== */
+
+sendBtn.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", event => {
   if (event.key === "Enter") {
     sendMessage();
   }
 });
 
-/* FEMALE VOICE SUPPORT */
-function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+/* ==================================
+   VOICE SELECTION
+================================== */
 
-  speechSynthesis.cancel();
+function getPreferredVoice() {
 
-  const speech = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices();
 
   const preferred =
-    voices.find(v => /female/i.test(v.name)) ||
-    voices.find(v => /Google UK English Female/i.test(v.name)) ||
-    voices.find(v => /hi-IN|en-IN/i.test(v.lang));
+    voices.find(v =>
+      /Google.*Hindi|Hindi.*Female/i.test(v.name)
+    ) ||
+    voices.find(v =>
+      /Female/i.test(v.name) &&
+      /hi-IN|en-IN/i.test(v.lang)
+    ) ||
+    voices.find(v => v.lang === "hi-IN") ||
+    voices.find(v => v.lang === "en-IN");
 
-  if (preferred) {
-    speech.voice = preferred;
-    speech.lang = preferred.lang;
+  return preferred || null;
+}
+
+/* ==================================
+   SPEECH OUTPUT
+================================== */
+
+function speak(text) {
+
+  if (!("speechSynthesis" in window)) {
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const speech =
+    new SpeechSynthesisUtterance(text);
+
+  const voice = getPreferredVoice();
+
+  if (voice) {
+    speech.voice = voice;
+    speech.lang = voice.lang;
   } else {
     speech.lang = "en-IN";
   }
 
-  speech.rate = 0.95;
+  speech.rate = 0.94;
   speech.pitch = 1.05;
   speech.volume = 1;
 
-  speech.onstart = () => setStatus("JARVIS IS SPEAKING");
-  speech.onend = () => setStatus("SYSTEM ONLINE");
+  speech.onstart = () => {
+    voiceStatus.textContent = "SPEAKING";
+    setStatus("JARVIS IS SPEAKING", "speaking");
+  };
+
+  speech.onend = () => {
+    voiceStatus.textContent = "STANDBY";
+    setStatus("SYSTEM ONLINE");
+  };
+
+  speech.onerror = () => {
+    voiceStatus.textContent = "STANDBY";
+    setStatus("SYSTEM ONLINE");
+  };
 
   speechSynthesis.speak(speech);
 }
 
+/* ==================================
+   STOP SPEAKING
+================================== */
+
 function stopSpeaking() {
+
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
   }
 
-  setStatus("SYSTEM ONLINE");
+  voiceStatus.textContent = "STANDBY";
+
+  if (!isListening) {
+    setStatus("SYSTEM ONLINE");
+  }
 }
 
-/* VOICE INPUT */
+document.getElementById("stopBtn")
+  .addEventListener("click", stopSpeaking);
+
+/* ==================================
+   VOICE RECOGNITION
+================================== */
+
 function startListening() {
+
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
+
     addMessage(
-      "Voice input is not available in this browser, Sir.",
+      "Voice recognition is not supported in this browser, Sir.",
       "bot"
     );
+
     return;
   }
 
-  const recognition = new SpeechRecognition();
+  if (isListening) return;
+
+  stopSpeaking();
+
+  recognition = new SpeechRecognition();
 
   recognition.lang = "hi-IN";
   recognition.interimResults = false;
+  recognition.continuous = false;
 
-  recognition.onstart = () => setStatus("LISTENING");
+  recognition.onstart = () => {
 
-  recognition.onresult = event => {
-    input.value = event.results[0][0].transcript;
-    sendMessage();
+    isListening = true;
+
+    micBtn.classList.add("active");
+
+    voiceStatus.textContent = "LISTENING";
+
+    setStatus("LISTENING FOR COMMAND", "listening");
   };
 
-  recognition.onerror = () => {
-    setStatus("READY FOR YOUR NEXT COMMAND");
+  recognition.onresult = event => {
+
+    const transcript =
+      event.results[0][0].transcript;
+
+    input.value = transcript;
+
+    recognition.stop();
+  };
+
+  recognition.onerror = event => {
+
+    console.error("VOICE ERROR:", event.error);
+
+    setStatus("VOICE INPUT ERROR");
   };
 
   recognition.onend = () => {
-    if (!speechSynthesis.speaking) {
+
+    isListening = false;
+
+    micBtn.classList.remove("active");
+
+    voiceStatus.textContent = "STANDBY";
+
+    if (input.value.trim()) {
+      sendMessage();
+    } else {
       setStatus("SYSTEM ONLINE");
     }
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (error) {
+    console.error(error);
+  }
 }
+
+micBtn.addEventListener("click", startListening);
+
+/* ==================================
+   CLEAR CHAT
+================================== */
+
+document.getElementById("clearBtn")
+  .addEventListener("click", () => {
+
+    stopSpeaking();
+
+    if (recognition && isListening) {
+      recognition.stop();
+    }
+
+    conversation = [];
+
+    messages.innerHTML = "";
+
+    addMessage(
+      "Conversation cleared, Sir. I am ready for your next command.",
+      "bot"
+    );
+
+    setStatus("SYSTEM ONLINE");
+
+    aiStatus.textContent = "READY";
+    networkStatus.textContent = "READY";
+    voiceStatus.textContent = "STANDBY";
+  });
+
+/* ==================================
+   NETWORK STATUS
+================================== */
+
+window.addEventListener("online", () => {
+  networkStatus.textContent = "ONLINE";
+});
+
+window.addEventListener("offline", () => {
+  networkStatus.textContent = "OFFLINE";
+});
+
+/* ==================================
+   INITIALIZATION
+================================== */
 
 if ("speechSynthesis" in window) {
   speechSynthesis.getVoices();
+
+  speechSynthesis.onvoiceschanged = () => {
+    getPreferredVoice();
+  };
 }
+
+networkStatus.textContent =
+  navigator.onLine ? "ONLINE" : "OFFLINE";
 
 </script>
 
