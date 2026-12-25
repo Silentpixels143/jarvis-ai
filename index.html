@@ -142,8 +142,6 @@ main {
   50% { transform: scale(1.13); opacity: .75; }
 }
 
-/* Listening animation */
-
 body.listening .reactor {
   filter: drop-shadow(0 0 35px #00eaff);
 }
@@ -151,8 +149,6 @@ body.listening .reactor {
 body.listening .ring {
   animation-duration: 1.2s;
 }
-
-/* Speaking animation */
 
 body.speaking .core {
   animation-duration: .65s;
@@ -177,8 +173,6 @@ body.speaking .core {
   margin-top: 7px;
   letter-spacing: 2px;
 }
-
-/* Chat */
 
 .chat {
   width: 100%;
@@ -277,8 +271,6 @@ body.speaking .core {
 @keyframes bounce {
   to { transform: translateY(-6px); opacity: .4; }
 }
-
-/* Input */
 
 .input-area {
   display: flex;
@@ -475,7 +467,7 @@ footer {
 </main>
 
 <footer>
-  J.A.R.V.I.S. AI SYSTEM • VERSION 2.0
+  J.A.R.V.I.S. AI SYSTEM • VERSION 3.0
 </footer>
 
 <script>
@@ -506,6 +498,11 @@ let conversation = [];
 let recognition = null;
 let isListening = false;
 let isSending = false;
+
+let speechQueue = [];
+let isSpeaking = false;
+let speechGeneration = 0;
+let availableVoices = [];
 
 /* ==================================
    STATUS MANAGEMENT
@@ -602,6 +599,18 @@ async function sendMessage() {
 
   try {
 
+    /*
+      Worker expects messages with
+      role and text properties.
+    */
+
+    const history = conversation
+      .slice(-12)
+      .map(item => ({
+        role: item.role,
+        text: item.content
+      }));
+
     const response = await fetch(WORKER_URL, {
       method: "POST",
 
@@ -610,8 +619,7 @@ async function sendMessage() {
       },
 
       body: JSON.stringify({
-        message: message,
-        history: conversation.slice(-12)
+        messages: history
       })
     });
 
@@ -671,7 +679,7 @@ async function sendMessage() {
     isSending = false;
     sendBtn.disabled = false;
 
-    if (!speechSynthesis.speaking && !isListening) {
+    if (!isSpeaking && !isListening) {
       setStatus("SYSTEM ONLINE");
     }
 
@@ -692,25 +700,117 @@ input.addEventListener("keydown", event => {
 });
 
 /* ==================================
-   VOICE SELECTION
+   VOICE INITIALIZATION
 ================================== */
 
-function getPreferredVoice() {
+function loadVoices() {
 
-  const voices = speechSynthesis.getVoices();
+  if (!("speechSynthesis" in window)) {
+    availableVoices = [];
+    return;
+  }
 
-  const preferred =
-    voices.find(v =>
-      /Google.*Hindi|Hindi.*Female/i.test(v.name)
+  availableVoices = speechSynthesis.getVoices();
+}
+
+if ("speechSynthesis" in window) {
+  loadVoices();
+
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+/* ==================================
+   LANGUAGE DETECTION
+================================== */
+
+function detectLanguage(text) {
+
+  if (/[\u0900-\u097F]/.test(text)) {
+    return "hi";
+  }
+
+  return "en";
+}
+
+/* ==================================
+   MALE-STYLE VOICE SELECTION
+================================== */
+
+function getJarvisVoice(language) {
+
+  loadVoices();
+
+  if (!availableVoices.length) {
+    return null;
+  }
+
+  const preferredNames =
+    /david|daniel|george|james|ryan|mark|guy|madhur|hemant|rishi|male/i;
+
+  let candidates;
+
+  if (language === "hi") {
+
+    candidates = availableVoices.filter(voice =>
+      voice.lang.toLowerCase().startsWith("hi")
+    );
+
+  } else {
+
+    candidates = availableVoices.filter(voice =>
+      /en-gb|en-in|en-us/i.test(voice.lang)
+    );
+  }
+
+  if (!candidates.length) {
+    candidates = availableVoices;
+  }
+
+  return (
+    candidates.find(voice =>
+      preferredNames.test(voice.name)
     ) ||
-    voices.find(v =>
-      /Female/i.test(v.name) &&
-      /hi-IN|en-IN/i.test(v.lang)
+    candidates.find(voice =>
+      voice.lang.toLowerCase().includes("en-gb")
     ) ||
-    voices.find(v => v.lang === "hi-IN") ||
-    voices.find(v => v.lang === "en-IN");
+    candidates[0] ||
+    null
+  );
+}
 
-  return preferred || null;
+/* ==================================
+   CLEAN TEXT FOR SPEECH
+================================== */
+
+function cleanSpeechText(text) {
+
+  return text
+    .replace(/```[\s\S]*?```/g, " Code block omitted. ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/_(.*?)_/g, "$1")
+    .replace(/#{1,6}\s*/g, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/^\s*\d+\.\s+/gm, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[>#*_~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/* ==================================
+   SPLIT SPEECH INTO SENTENCES
+================================== */
+
+function splitSpeech(text) {
+
+  const cleaned = cleanSpeechText(text);
+
+  if (!cleaned) return [];
+
+  return cleaned.match(/[^.!?।]+[.!?।]?/g) || [cleaned];
 }
 
 /* ==================================
@@ -720,40 +820,99 @@ function getPreferredVoice() {
 function speak(text) {
 
   if (!("speechSynthesis" in window)) {
+    voiceStatus.textContent = "UNAVAILABLE";
     return;
   }
 
-  speechSynthesis.cancel();
+  stopSpeaking();
+
+  speechGeneration++;
+
+  const currentGeneration = speechGeneration;
+
+  speechQueue = splitSpeech(text);
+
+  if (!speechQueue.length) {
+    voiceStatus.textContent = "STANDBY";
+    return;
+  }
+
+  isSpeaking = true;
+  voiceStatus.textContent = "SPEAKING";
+
+  setStatus("JARVIS IS SPEAKING", "speaking");
+
+  speakNext(currentGeneration);
+}
+
+/* ==================================
+   SPEECH QUEUE
+================================== */
+
+function speakNext(generation) {
+
+  if (
+    generation !== speechGeneration ||
+    !isSpeaking
+  ) {
+    return;
+  }
+
+  if (!speechQueue.length) {
+
+    isSpeaking = false;
+    voiceStatus.textContent = "STANDBY";
+
+    if (!isListening) {
+      setStatus("SYSTEM ONLINE");
+    }
+
+    return;
+  }
+
+  const sentence = speechQueue.shift();
+
+  const language = detectLanguage(sentence);
 
   const speech =
-    new SpeechSynthesisUtterance(text);
+    new SpeechSynthesisUtterance(sentence);
 
-  const voice = getPreferredVoice();
+  const voice = getJarvisVoice(language);
 
   if (voice) {
     speech.voice = voice;
     speech.lang = voice.lang;
   } else {
-    speech.lang = "en-IN";
+    speech.lang = language === "hi"
+      ? "hi-IN"
+      : "en-GB";
   }
 
-  speech.rate = 0.94;
-  speech.pitch = 1.05;
+  /*
+    Lower pitch gives a deeper effect.
+    Actual voice quality depends on device voices.
+  */
+
+  speech.rate = 0.91;
+  speech.pitch = 0.82;
   speech.volume = 1;
 
-  speech.onstart = () => {
-    voiceStatus.textContent = "SPEAKING";
-    setStatus("JARVIS IS SPEAKING", "speaking");
-  };
-
   speech.onend = () => {
-    voiceStatus.textContent = "STANDBY";
-    setStatus("SYSTEM ONLINE");
+
+    if (generation !== speechGeneration) return;
+
+    setTimeout(() => {
+      speakNext(generation);
+    }, 160);
   };
 
-  speech.onerror = () => {
-    voiceStatus.textContent = "STANDBY";
-    setStatus("SYSTEM ONLINE");
+  speech.onerror = event => {
+
+    if (generation !== speechGeneration) return;
+
+    console.warn("Speech error:", event.error);
+
+    speakNext(generation);
   };
 
   speechSynthesis.speak(speech);
@@ -764,6 +923,10 @@ function speak(text) {
 ================================== */
 
 function stopSpeaking() {
+
+  speechGeneration++;
+  speechQueue = [];
+  isSpeaking = false;
 
   if ("speechSynthesis" in window) {
     speechSynthesis.cancel();
@@ -826,8 +989,6 @@ function startListening() {
       event.results[0][0].transcript;
 
     input.value = transcript;
-
-    recognition.stop();
   };
 
   recognition.onerror = event => {
@@ -886,7 +1047,9 @@ document.getElementById("clearBtn")
     setStatus("SYSTEM ONLINE");
 
     aiStatus.textContent = "READY";
-    networkStatus.textContent = "READY";
+    networkStatus.textContent = navigator.onLine
+      ? "ONLINE"
+      : "OFFLINE";
     voiceStatus.textContent = "STANDBY";
   });
 
@@ -906,13 +1069,7 @@ window.addEventListener("offline", () => {
    INITIALIZATION
 ================================== */
 
-if ("speechSynthesis" in window) {
-  speechSynthesis.getVoices();
-
-  speechSynthesis.onvoiceschanged = () => {
-    getPreferredVoice();
-  };
-}
+loadVoices();
 
 networkStatus.textContent =
   navigator.onLine ? "ONLINE" : "OFFLINE";
